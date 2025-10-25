@@ -1,0 +1,218 @@
+# Global Trade Finance Platform
+
+A decentralized smart contract platform built on Stacks blockchain for tokenizing international trade transactions with automated escrow, multi-party verification, and secure payment release mechanisms.
+
+##  Overview
+The Global Trade Finance Platform enables exporters and importers to conduct cross-border trade with reduced counterparty risk through smart contract-enforced payment guarantees and milestone-based fund releases. The platform uses blockchain technology to create trust, transparency, and automation in international trade transactions.
+
+##  Key Features
+### Core Functionality
+- **Tokenized Trade Finance**: Native fungible token (GTFT) for transaction settlements
+- **Automated Escrow**: Smart contract-managed collateral holding
+- **Multi-Party Verification**: Third-party verification agent system
+- **Milestone-Based Payments**: Release funds based on shipment and delivery confirmations
+- **Dispute Resolution**: Built-in dispute mechanism with administrative oversight
+- **Trade History Tracking**: Complete transaction history for all participants
+
+### Security Features
+- Role-based access control (Administrators, Exporters, Importers, Verifiers)
+- Input validation for all user-provided data
+- Protected against zero-address attacks
+- Collateral requirements for trade initiation
+- Multi-signature verification workflow
+
+##  Trade Lifecycle
+
+```
+1. PENDING → Exporter creates trade, locks collateral
+2. SHIPPED → Verification agent confirms shipment
+3. DELIVERED → Importer acknowledges receipt
+4. PAID → Importer releases payment, exporter receives funds + collateral
+5. FINALIZED → Trade marked as complete
+```
+At any point before PAID status, either party can initiate a DISPUTE.
+
+##  Technical Specifications
+### Token Details
+- **Name**: Global Trade Finance Token
+- **Symbol**: GTFT
+- **Decimals**: 6
+- **Type**: SIP-010 Fungible Token
+
+### Contract Constants
+#### Error Codes
+- `u100` - Unauthorized access
+- `u101` - Insufficient token balance
+- `u102` - Invalid transaction amount
+- `u103` - Resource not found
+- `u104` - Operation forbidden
+- `u105` - Trade lifecycle violation
+- `u106` - Collateral requirement not met
+- `u107` - Shipment verification missing
+- `u108` - Payment not finalized
+- `u109` - Invalid trade status
+- `u110` - Trade already completed
+- `u111` - Verifier not authorized
+- `u112` - Invalid principal
+- `u113` - Invalid string
+
+#### Trade Status Codes
+- `u1` - Pending
+- `u2` - Shipped
+- `u3` - Delivered
+- `u4` - Paid
+- `u5` - Finalized
+- `u6` - Under Dispute
+
+##  Functions Reference
+### Read-Only Functions
+#### Token Information
+```clarity
+(get-token-name) → (response string-ascii err)
+(get-token-symbol) → (response string-ascii err)
+(get-token-decimals) → (response uint err)
+(get-circulating-supply) → (response uint err)
+(get-metadata-uri) → (response (optional string-utf8) err)
+```
+#### Account & Trade Queries
+```clarity
+(get-user-balance (account principal)) → (response uint err)
+(fetch-trade-transaction-details (trade-id uint)) → (response (optional {trade-data}) err)
+(get-total-trades-count) → (response uint err)
+(check-verification-agent-status (agent principal)) → (response bool err)
+(fetch-participant-trade-history (participant principal)) → (response (list uint) err)
+(get-trade-escrow-amount (trade-id uint)) → (response uint err)
+```
+
+### Public Functions
+#### Token Operations
+```clarity
+(execute-token-transfer (amount uint) (sender principal) (recipient principal) (memo (optional buff)))
+(mint-new-tokens (amount uint) (recipient principal)) [Admin only]
+(burn-existing-tokens (amount uint) (holder principal)) [Admin only]
+```
+
+#### Trade Management
+```clarity
+(create-trade-transaction (importer principal) (amount uint) (collateral uint) (description string-utf8))
+(confirm-shipment-dispatch (trade-id uint)) [Verifier only]
+(acknowledge-goods-delivery (trade-id uint)) [Importer only]
+(execute-payment-release (trade-id uint)) [Importer only]
+(complete-trade-transaction (trade-id uint)) [Exporter or Importer]
+(initiate-trade-dispute (trade-id uint)) [Exporter or Importer]
+```
+
+#### Platform Administration
+```clarity
+(register-verification-agent (agent principal)) [Admin only]
+(revoke-verification-agent (agent principal)) [Admin only]
+(update-token-metadata-uri (uri string-utf8)) [Admin only]
+(emergency-escrow-release (trade-id uint)) [Admin only]
+```
+
+##  Usage Examples
+### 1. Creating a Trade Transaction
+
+```clarity
+;; Exporter creates a trade with 1000 GTFT value and 100 GTFT collateral
+(contract-call? .global-trade-finance-platform create-trade-transaction
+  'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7  ;; importer address
+  u1000000                                      ;; 1000 GTFT (with 6 decimals)
+  u100000                                       ;; 100 GTFT collateral
+  u"Container of electronics - Model XYZ-2024"  ;; product description
+)
+```
+
+### 2. Confirming Shipment
+```clarity
+;; Verification agent confirms goods shipped
+(contract-call? .global-trade-finance-platform confirm-shipment-dispatch
+  u1  ;; trade ID
+)
+```
+### 3. Acknowledging Delivery
+
+```clarity
+;; Importer confirms goods received
+(contract-call? .global-trade-finance-platform acknowledge-goods-delivery
+  u1  ;; trade ID
+)
+```
+
+### 4. Releasing Payment
+```clarity
+;; Importer releases payment to exporter
+(contract-call? .global-trade-finance-platform execute-payment-release
+  u1  ;; trade ID
+)
+```
+### 5. Finalizing Trade
+
+```clarity
+;; Either party finalizes the completed trade
+(contract-call? .global-trade-finance-platform complete-trade-transaction
+  u1  ;; trade ID
+)
+```
+
+##  User Roles
+### Administrator
+- Deploy and initialize the contract
+- Mint and burn tokens
+- Register/revoke verification agents
+- Update metadata
+- Handle emergency escrow releases during disputes
+
+### Exporter (Seller)
+- Create trade transactions
+- Lock collateral
+- Receive payment upon successful delivery
+- Initiate disputes
+- Finalize trades
+
+### Importer (Buyer)
+- Participate in trade transactions
+- Acknowledge delivery
+- Release payment
+- Initiate disputes
+- Finalize trades
+
+### Verification Agent
+- Confirm shipment dispatch
+- Provide independent verification
+- Act as trusted third party
+
+##  Security Considerations
+### Input Validation
+- All amounts must be greater than zero
+- Principal addresses validated against zero address
+- String inputs must be non-empty
+- Self-transfers and self-trades are prevented
+
+### Access Control
+- Administrator functions restricted to contract deployer
+- Trade operations restricted to relevant parties
+- Verification functions restricted to authorized agents
+
+### Trade Integrity
+- Collateral locked during trade lifecycle
+- Status transitions follow strict workflow
+- Payment only released after delivery confirmation
+- Dispute mechanism for conflict resolution
+
+##  Data Structures
+### Trade Transaction Record
+```clarity
+{
+  goods-exporter: principal,
+  goods-importer: principal,
+  transaction-value: uint,
+  security-deposit-amount: uint,
+  merchandise-details: (string-utf8 256),
+  current-trade-status: uint,
+  transaction-initiated-height: uint,
+  transaction-completed-height: (optional uint),
+  shipping-confirmation-received: bool,
+  payment-transfer-completed: bool
+}
+```
